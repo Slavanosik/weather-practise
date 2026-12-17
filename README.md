@@ -1,6 +1,6 @@
 # Проект "Погода в консоли"
 
-Данные берутся из [OpenWeather](https://openweathermap.org) — сервиса погоды с бесплатным тарифом. Программа пользуется тремя его адресами: поиск города, [текущая погода](https://openweathermap.org/api/current?collection=current_forecast) и прогноз на 5 дней с шагом 3 часа.
+Данные берутся из [OpenWeather](https://openweathermap.org) -- сервиса погоды с бесплатным тарифом. Программа пользуется тремя его адресами: поиск города, [текущая погода](https://openweathermap.org/api/current?collection=current_forecast) и прогноз на 5 дней с шагом 3 часа.
 
 ## Терминал: с чего начать
 
