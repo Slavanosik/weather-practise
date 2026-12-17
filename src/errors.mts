@@ -13,7 +13,13 @@
  * Поля `status` и `url` — только для чтения.
  */
 export class HttpError extends Error {
-  // TODO: конструктор (status: number, url: string), поля только для чтения, message и name
+  constructor(
+    readonly status: number,
+    readonly url: string,
+  ) {
+    super(`HTTP ${status}`);
+    this.name = "HttpError";
+  }
 }
 
 /**
@@ -25,7 +31,10 @@ export class HttpError extends Error {
  *   error.name     // "CityNotFoundError"
  */
 export class CityNotFoundError extends Error {
-  // TODO: конструктор (query: string), поле только для чтения, message и name
+  constructor(readonly query: string) {
+    super(`Город «${query}» не найден`);
+    this.name = "CityNotFoundError";
+  }
 }
 
 /**
@@ -43,5 +52,14 @@ export class CityNotFoundError extends Error {
  *   не ошибка вовсе        → String(значение)
  */
 export function describeError(error: unknown): string {
-  throw new Error("Не реализовано: describeError");
+  if (error instanceof CityNotFoundError) return error.message;
+  if (error instanceof HttpError) {
+    if (error.status === 401) return "API-ключ неверный или ещё не активирован (401)";
+    if (error.status === 429) return "Превышен лимит запросов (429)";
+    if (error.status >= 500 && error.status < 600) return `Сервис погоды недоступен (${error.status})`;
+    return `Запрос отклонён (${error.status})`;
+  }
+  if (error instanceof TypeError) return "Нет соединения с сервисом погоды";
+  if (error instanceof Error) return error.message;
+  return String(error);
 }

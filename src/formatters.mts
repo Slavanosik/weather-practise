@@ -16,7 +16,11 @@ import { conditionIcon, formatPrecipitation, formatTemperature, formatWind } fro
  * «, осадки за час: 0.6 мм». Всё собирается из функций части 1.
  */
 export function formatCurrent(current: CurrentWeather, unit: TemperatureUnit = "celsius"): string {
-  throw new Error("Не реализовано: formatCurrent");
+  const base = `${conditionIcon(current.conditionId)} ${formatTemperature(current.temperature, unit)} (ощущается ${formatTemperature(current.feelsLike, unit)}), ${current.description}, ветер ${formatWind(current.windSpeed, current.windDegrees)}, влажность ${current.humidity} %`;
+  if (current.precipitation > 0) {
+    return `${base}, осадки за час: ${formatPrecipitation(current.precipitation)}`;
+  }
+  return base;
 }
 
 /**
@@ -29,7 +33,24 @@ export function formatCurrent(current: CurrentWeather, unit: TemperatureUnit = "
  * weatherArt(800) // WEATHER_ART.clear
  */
 export function weatherArt(id: number): readonly string[] {
-  throw new Error("Не реализовано: weatherArt");
+  if (!Number.isFinite(id)) return WEATHER_ART.unknown;
+  if (id === 800) return WEATHER_ART.clear;
+  switch (Math.floor(id / 100)) {
+    case 2:
+      return WEATHER_ART.storm;
+    case 3:
+      return WEATHER_ART.drizzle;
+    case 5:
+      return WEATHER_ART.rain;
+    case 6:
+      return WEATHER_ART.snow;
+    case 7:
+      return WEATHER_ART.fog;
+    case 8:
+      return WEATHER_ART.clouds;
+    default:
+      return WEATHER_ART.unknown;
+  }
 }
 
 /**
@@ -42,7 +63,14 @@ export function weatherArt(id: number): readonly string[] {
  * // " /\\            Дом\n/__\\"
  */
 export function besideArt(art: readonly string[], lines: readonly string[]): string {
-  throw new Error("Не реализовано: besideArt");
+  const rowCount = Math.max(art.length, lines.length);
+  const rows: string[] = [];
+  for (let i = 0; i < rowCount; i++) {
+    const left = (art[i] ?? "").padEnd(ART_WIDTH);
+    const right = lines[i] ?? "";
+    rows.push(`${left}  ${right}`.trimEnd());
+  }
+  return rows.join("\n");
 }
 
 /**
@@ -56,7 +84,17 @@ export function besideArt(art: readonly string[], lines: readonly string[]): str
  *   осадки за час: 0.6 мм           — только если precipitation > 0
  */
 export function formatCard(city: City, current: CurrentWeather, unit: TemperatureUnit = "celsius"): string {
-  throw new Error("Не реализовано: formatCard");
+  const lines = [
+    cityLabel(city),
+    `${formatTemperature(current.temperature, unit)} (ощущается ${formatTemperature(current.feelsLike, unit)})`,
+    current.description,
+    `ветер ${formatWind(current.windSpeed, current.windDegrees)}`,
+    `влажность ${current.humidity} %`,
+  ];
+  if (current.precipitation > 0) {
+    lines.push(`осадки за час: ${formatPrecipitation(current.precipitation)}`);
+  }
+  return besideArt(weatherArt(current.conditionId), lines);
 }
 
 /**
@@ -74,7 +112,7 @@ export abstract class ForecastFormatter {
    * formatDay на каждый день. Строки соединяются через "\n".
    */
   format(forecast: CityForecast): string {
-    throw new Error("Не реализовано: ForecastFormatter.format");
+    return [cityLabel(forecast.city), ...forecast.days.map((day) => this.formatDay(day))].join("\n");
   }
 }
 
@@ -88,7 +126,7 @@ export abstract class ForecastFormatter {
  */
 export class CompactFormatter extends ForecastFormatter {
   protected formatDay(day: DayForecast): string {
-    throw new Error("Не реализовано: CompactFormatter.formatDay");
+    return `${day.date.slice(5)}  ${formatTemperature(day.min, this.unit)} … ${formatTemperature(day.max, this.unit)}  ${day.description}`;
   }
 }
 
@@ -103,11 +141,14 @@ export class CompactFormatter extends ForecastFormatter {
  */
 export class DetailedFormatter extends ForecastFormatter {
   protected formatDay(day: DayForecast): string {
-    throw new Error("Не реализовано: DetailedFormatter.formatDay");
+    return `${day.date}: ${day.description}, ${formatTemperature(day.min, this.unit)} … ${formatTemperature(day.max, this.unit)}, осадки: ${formatPrecipitation(day.precipitation)}`;
   }
 
   /** Вызывает родительский format через super и дописывает строку «Итого». */
   override format(forecast: CityForecast): string {
-    throw new Error("Не реализовано: DetailedFormatter.format");
+    const base = super.format(forecast);
+    const summary = summarize(forecast.days);
+    if (summary === undefined) return base;
+    return `${base}\nИтого: от ${formatTemperature(summary.min, this.unit)} до ${formatTemperature(summary.max, this.unit)}, осадки: ${formatPrecipitation(summary.totalPrecipitation)}, дождливых дней: ${summary.rainyDays}, теплее всего ${summary.warmestDate.slice(5)}`;
   }
 }
